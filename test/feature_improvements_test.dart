@@ -647,5 +647,44 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+
+    test('Menu names match photos and added menu with imageBytes persists across reload', () async {
+      final names = MockCanteenData.allMenus.map((m) => m.name).toSet();
+      expect(names.contains('Salad Bowl Tahu Jagung'), isTrue);
+      expect(names.contains('Hot Matcha Latte Creamy'), isTrue);
+      expect(names.contains('Pizza Mini Keju Mozarella'), isTrue);
+      expect(names.contains('Bibimbap Bowl Sehat & Telur'), isTrue);
+
+      final canteenCtrl = AppState.instance.canteenController;
+      await canteenCtrl.loadData();
+
+      final customBytes = Uint8List.fromList(_transparentPng);
+      final customMenu = MenuItemModel(
+        id: 'm_persist_test_1',
+        canteenId: 'c1',
+        canteenName: 'Kantin Bu Sri',
+        name: 'Menu Baru Persisten',
+        description: 'Menu uji coba dengan gambar tersimpan.',
+        price: 15000,
+        imageUrl: '',
+        imageBytes: customBytes,
+        category: 'Nasi & Lauk',
+        stock: 10,
+      );
+
+      canteenCtrl.addMenuItem(customMenu);
+
+      // Simulate closing & reopening app by calling loadData() again
+      await canteenCtrl.loadData();
+
+      final restored = canteenCtrl.allMenus.where((m) => m.id == 'm_persist_test_1').toList();
+      expect(restored.length, 1);
+      expect(restored.first.name, 'Menu Baru Persisten');
+      expect(restored.first.imageBytes, isNotNull);
+      expect(restored.first.imageBytes, equals(customBytes));
+
+      // Cleanup
+      canteenCtrl.deleteMenuItem('m_persist_test_1');
+    });
   });
 }

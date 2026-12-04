@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import '../../../core/utils/local_storage_helper.dart';
 import '../data/mock_canteen_data.dart';
 import '../models/canteen_model.dart';
 import '../models/menu_item_model.dart';
 
 class CanteenController extends ChangeNotifier {
+  static const String _savedMenusStorageKey = 'kantinq_saved_menus_v1';
+  static const String _deletedMenuIdsStorageKey = 'kantinq_deleted_menu_ids_v1';
   List<CanteenModel> _canteens = [];
   List<MenuItemModel> _allMenus = [];
   String _selectedCategory = 'Semua';
@@ -66,6 +70,10 @@ class CanteenController extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 300));
       _canteens = List.from(MockCanteenData.canteens);
       _allMenus = List.from(MockCanteenData.allMenus);
+      _restoreSavedMenus();
+      for (final canteen in _canteens) {
+        _syncCanteenMenus(canteen.id);
+      }
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -164,6 +172,8 @@ class CanteenController extends ChangeNotifier {
 
   void addMenuItem(MenuItemModel item) {
     _allMenus.insert(0, item);
+    _unmarkMenuDeleted(item.id);
+    _persistMenu(item);
     _syncCanteenMenus(item.canteenId);
     notifyListeners();
   }
@@ -172,6 +182,7 @@ class CanteenController extends ChangeNotifier {
     final index = _allMenus.indexWhere((m) => m.id == item.id);
     if (index >= 0) {
       _allMenus[index] = item;
+      _persistMenu(item);
       _syncCanteenMenus(item.canteenId);
       notifyListeners();
     }
@@ -182,9 +193,109 @@ class CanteenController extends ChangeNotifier {
     if (index >= 0) {
       final canteenId = _allMenus[index].canteenId;
       _allMenus.removeAt(index);
+      _removePersistedMenu(menuId);
+      _markMenuDeleted(menuId);
       _syncCanteenMenus(canteenId);
       notifyListeners();
     }
+  }
+
+  void _restoreSavedMenus() {
+    final deletedRaw = readLocalStorage(_deletedMenuIdsStorageKey);
+    if (deletedRaw != null && deletedRaw.isNotEmpty) {
+      try {
+        final deletedIds = (jsonDecode(deletedRaw) as List<dynamic>)
+            .map((e) => e.toString())
+            .toSet();
+        _allMenus.removeWhere((m) => deletedIds.contains(m.id));
+      } catch (_) {}
+    }
+
+    final savedRaw = readLocalStorage(_savedMenusStorageKey);
+    if (savedRaw != null && savedRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(savedRaw) as List<dynamic>;
+        for (final entry in decoded) {
+          if (entry is Map<String, dynamic>) {
+            final item = MenuItemModel.fromJson(entry);
+            if (item.id.isEmpty) continue;
+            final existingIdx = _allMenus.indexWhere((m) => m.id == item.id);
+            if (existingIdx >= 0) {
+              _allMenus[existingIdx] = item;
+            } else {
+              _allMenus.insert(0, item);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  List<MenuItemModel> _readPersistedMenus() {
+    final savedRaw = readLocalStorage(_savedMenusStorageKey);
+    if (savedRaw == null || savedRaw.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(savedRaw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(MenuItemModel.fromJson)
+          .where((m) => m.id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  void _persistMenu(MenuItemModel item) {
+    final saved = _readPersistedMenus();
+    final idx = saved.indexWhere((m) => m.id == item.id);
+    if (idx >= 0) {
+      saved[idx] = item;
+    } else {
+      saved.add(item);
+    }
+    writeLocalStorage(
+      _savedMenusStorageKey,
+      jsonEncode(saved.map((m) => m.toJson()).toList()),
+    );
+  }
+
+  void _removePersistedMenu(String menuId) {
+    final saved = _readPersistedMenus();
+    saved.removeWhere((m) => m.id == menuId);
+    writeLocalStorage(
+      _savedMenusStorageKey,
+      jsonEncode(saved.map((m) => m.toJson()).toList()),
+    );
+  }
+
+  void _markMenuDeleted(String menuId) {
+    final isDefaultMenu = MockCanteenData.allMenus.any((m) => m.id == menuId);
+    if (!isDefaultMenu) return;
+    final deletedRaw = readLocalStorage(_deletedMenuIdsStorageKey);
+    final deletedIds = <String>{};
+    if (deletedRaw != null && deletedRaw.isNotEmpty) {
+      try {
+        deletedIds.addAll(
+          (jsonDecode(deletedRaw) as List<dynamic>).map((e) => e.toString()),
+        );
+      } catch (_) {}
+    }
+    deletedIds.add(menuId);
+    writeLocalStorage(_deletedMenuIdsStorageKey, jsonEncode(deletedIds.toList()));
+  }
+
+  void _unmarkMenuDeleted(String menuId) {
+    final deletedRaw = readLocalStorage(_deletedMenuIdsStorageKey);
+    if (deletedRaw == null || deletedRaw.isEmpty) return;
+    try {
+      final deletedIds = (jsonDecode(deletedRaw) as List<dynamic>)
+          .map((e) => e.toString())
+          .toSet();
+      if (deletedIds.remove(menuId)) {
+        writeLocalStorage(_deletedMenuIdsStorageKey, jsonEncode(deletedIds.toList()));
+      }
+    } catch (_) {}
   }
 
   void deductStockForOrder(List<dynamic> items) {

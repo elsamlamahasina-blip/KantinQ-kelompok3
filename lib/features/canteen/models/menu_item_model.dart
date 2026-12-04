@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 class MenuTopping {
@@ -100,6 +101,79 @@ class MenuItemModel {
       prepTimeMinutes: prepTimeMinutes ?? this.prepTimeMinutes,
       availableSpicyLevels: availableSpicyLevels ?? this.availableSpicyLevels,
       availableToppings: availableToppings ?? this.availableToppings,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'canteenId': canteenId,
+      'canteenName': canteenName,
+      'name': name,
+      'description': description,
+      'price': price,
+      'imageUrl': imageUrl,
+      'imageBytesBase64':
+          imageBytes != null && imageBytes!.isNotEmpty ? base64Encode(imageBytes!) : null,
+      'category': category,
+      'rating': rating,
+      'reviewCount': reviewCount,
+      'isAvailable': isAvailable,
+      'stock': stock,
+      'isBestSeller': isBestSeller,
+      'prepTimeMinutes': prepTimeMinutes,
+      'availableSpicyLevels': availableSpicyLevels,
+      'availableToppings': availableToppings
+          .map((t) => {'name': t.name, 'price': t.price})
+          .toList(),
+    };
+  }
+
+  factory MenuItemModel.fromJson(Map<String, dynamic> json) {
+    final rawBase64 = json['imageBytesBase64'] as String?;
+    Uint8List? decodedBytes;
+    if (rawBase64 != null && rawBase64.isNotEmpty) {
+      try {
+        decodedBytes = base64Decode(rawBase64);
+      } catch (_) {
+        decodedBytes = null;
+      }
+    }
+
+    final rawToppings = json['availableToppings'] as List<dynamic>?;
+    final toppings = rawToppings != null
+        ? rawToppings
+            .whereType<Map<String, dynamic>>()
+            .map((t) => MenuTopping(
+                  name: (t['name'] as String?) ?? '',
+                  price: ((t['price'] as num?) ?? 0).toDouble(),
+                ))
+            .toList()
+        : const <MenuTopping>[];
+
+    final rawLevels = json['availableSpicyLevels'] as List<dynamic>?;
+    final spicyLevels = rawLevels != null
+        ? rawLevels.map((e) => e.toString()).toList()
+        : const <String>[];
+
+    return MenuItemModel(
+      id: (json['id'] as String?) ?? '',
+      canteenId: (json['canteenId'] as String?) ?? '',
+      canteenName: (json['canteenName'] as String?) ?? '',
+      name: (json['name'] as String?) ?? '',
+      description: (json['description'] as String?) ?? '',
+      price: ((json['price'] as num?) ?? 0).toDouble(),
+      imageUrl: (json['imageUrl'] as String?) ?? '',
+      imageBytes: decodedBytes,
+      category: (json['category'] as String?) ?? 'Nasi & Lauk',
+      rating: ((json['rating'] as num?) ?? 4.8).toDouble(),
+      reviewCount: (json['reviewCount'] as int?) ?? 0,
+      isAvailable: (json['isAvailable'] as bool?) ?? true,
+      stock: (json['stock'] as int?) ?? 0,
+      isBestSeller: (json['isBestSeller'] as bool?) ?? false,
+      prepTimeMinutes: (json['prepTimeMinutes'] as int?) ?? 8,
+      availableSpicyLevels: spicyLevels,
+      availableToppings: toppings,
     );
   }
 }
