@@ -173,22 +173,25 @@ class CanteenController extends ChangeNotifier {
     }
   }
 
-  void addMenuItem(MenuItemModel item) {
+  bool addMenuItem(MenuItemModel item) {
     _allMenus.insert(0, item);
     _unmarkMenuDeleted(item.id);
-    _persistMenu(item);
+    final savedOk = _persistMenu(item);
     _syncCanteenMenus(item.canteenId);
     notifyListeners();
+    return savedOk;
   }
 
-  void updateMenuItem(MenuItemModel item) {
+  bool updateMenuItem(MenuItemModel item) {
     final index = _allMenus.indexWhere((m) => m.id == item.id);
     if (index >= 0) {
       _allMenus[index] = item;
-      _persistMenu(item);
+      final savedOk = _persistMenu(item);
       _syncCanteenMenus(item.canteenId);
       notifyListeners();
+      return savedOk;
     }
+    return false;
   }
 
   void deleteMenuItem(String menuId) {
@@ -249,7 +252,7 @@ class CanteenController extends ChangeNotifier {
     }
   }
 
-  void _persistMenu(MenuItemModel item) {
+  bool _persistMenu(MenuItemModel item) {
     final saved = _readPersistedMenus();
     final idx = saved.indexWhere((m) => m.id == item.id);
     if (idx >= 0) {
@@ -257,7 +260,7 @@ class CanteenController extends ChangeNotifier {
     } else {
       saved.add(item);
     }
-    writeLocalStorage(
+    return writeLocalStorage(
       _savedMenusStorageKey,
       jsonEncode(saved.map((m) => m.toJson()).toList()),
     );

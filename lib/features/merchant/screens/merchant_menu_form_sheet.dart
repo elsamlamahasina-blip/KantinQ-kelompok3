@@ -143,6 +143,7 @@ class _MerchantMenuFormSheetState extends State<MerchantMenuFormSheet> {
       final prepTime = int.tryParse(_prepTimeController.text.trim()) ?? 8;
       final finalUrl = cleanUrl.isNotEmpty ? cleanUrl : _imageUrl;
 
+      final bool savedOk;
       if (widget.itemToEdit != null) {
         // Edit existing menu
         final updated = widget.itemToEdit!.copyWith(
@@ -157,7 +158,7 @@ class _MerchantMenuFormSheetState extends State<MerchantMenuFormSheet> {
           imageBytes: _imageBytes,
           clearImageBytes: _clearImageBytes && _imageBytes == null,
         );
-        canteenCtrl.updateMenuItem(updated);
+        savedOk = canteenCtrl.updateMenuItem(updated);
       } else {
         // Add new menu
         final newItem = MenuItemModel(
@@ -174,16 +175,20 @@ class _MerchantMenuFormSheetState extends State<MerchantMenuFormSheet> {
           imageUrl: finalUrl,
           imageBytes: _imageBytes,
         );
-        canteenCtrl.addMenuItem(newItem);
+        savedOk = canteenCtrl.addMenuItem(newItem);
       }
 
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(widget.itemToEdit != null
-              ? 'Menu "${_nameController.text}" berhasil diperbarui!'
-              : 'Menu baru berhasil ditambahkan ke katalog stan!'),
-          backgroundColor: AppColors.secondary,
+          content: Text(
+            !savedOk
+                ? 'Menu diperbarui, namun penyimpanan browser penuh (coba gambar lebih kecil).'
+                : (widget.itemToEdit != null
+                    ? 'Menu "${_nameController.text}" berhasil diperbarui!'
+                    : 'Menu baru berhasil ditambahkan ke katalog stan!'),
+          ),
+          backgroundColor: savedOk ? AppColors.secondary : AppColors.warning,
         ),
       );
     }

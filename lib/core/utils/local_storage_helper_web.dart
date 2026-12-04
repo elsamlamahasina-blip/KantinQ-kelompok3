@@ -1,6 +1,6 @@
 import 'dart:js_interop';
 
-@JS('window.localStorage')
+@JS('localStorage')
 external _JSStorage? get _localStorage;
 
 extension type _JSStorage(JSObject _) implements JSObject {
@@ -19,7 +19,9 @@ String? readLocalStorageImpl(String key) {
 
 bool writeLocalStorageImpl(String key, String value) {
   try {
-    _localStorage?.setItem(key, value);
+    final storage = _localStorage;
+    if (storage == null) return false;
+    storage.setItem(key, value);
     return true;
   } catch (_) {
     return false;
