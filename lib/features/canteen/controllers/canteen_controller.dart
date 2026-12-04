@@ -128,6 +128,7 @@ class CanteenController extends ChangeNotifier {
         stock: safeStock,
         isAvailable: safeStock > 0,
       );
+      _persistMenu(_allMenus[index]);
       _syncCanteenMenus(_allMenus[index].canteenId);
       notifyListeners();
     }
@@ -142,6 +143,7 @@ class CanteenController extends ChangeNotifier {
         stock: safeStock,
         isAvailable: safeStock > 0,
       );
+      _persistMenu(_allMenus[index]);
       _syncCanteenMenus(_allMenus[index].canteenId);
       notifyListeners();
     }
@@ -156,6 +158,7 @@ class CanteenController extends ChangeNotifier {
         isAvailable: newAvailable,
         stock: newAvailable && _allMenus[index].stock == 0 ? 10 : _allMenus[index].stock,
       );
+      _persistMenu(_allMenus[index]);
       _syncCanteenMenus(_allMenus[index].canteenId);
       notifyListeners();
     }

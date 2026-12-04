@@ -413,6 +413,7 @@ class MockCanteenData {
       id: 'm24',
       canteenId: 'c3',
       canteenName: 'Ayam Geprek Kampus Juara',
+
       name: 'Salad Bowl Tahu Jagung',
       description: 'Salad segar berisi tahu panggang, jagung manis, timun, dan kol ungu dengan dressing wijen gurih.',
       price: 10000,

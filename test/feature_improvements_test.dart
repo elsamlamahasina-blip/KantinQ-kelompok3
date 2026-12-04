@@ -686,5 +686,34 @@ void main() {
       // Cleanup
       canteenCtrl.deleteMenuItem('m_persist_test_1');
     });
+
+    test('Edited existing menu (name, price, stock, availability, imageBytes) persists across reload', () async {
+      final canteenCtrl = AppState.instance.canteenController;
+      await canteenCtrl.loadData();
+
+      final original = canteenCtrl.allMenus.firstWhere((m) => m.id == 'm1');
+      final customBytes = Uint8List.fromList(_transparentPng);
+
+      final edited = original.copyWith(
+        name: 'Nasi Ayam Bakar Madu Editan',
+        price: 25000,
+        stock: 7,
+        imageBytes: customBytes,
+      );
+      canteenCtrl.updateMenuItem(edited);
+      canteenCtrl.incrementStock('m1', 2); // stock -> 9
+
+      // Simulate closing & reopening app
+      await canteenCtrl.loadData();
+
+      final restored = canteenCtrl.allMenus.firstWhere((m) => m.id == 'm1');
+      expect(restored.name, 'Nasi Ayam Bakar Madu Editan');
+      expect(restored.price, 25000);
+      expect(restored.stock, 9);
+      expect(restored.imageBytes, equals(customBytes));
+
+      // Restore original menu & clean persisted state
+      canteenCtrl.updateMenuItem(original);
+    });
   });
 }
